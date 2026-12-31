@@ -67,6 +67,7 @@ jobs:
           verifyDepsBeforeRun: false
           allowBuilds:
             esbuild: true
+            wasm-pack: true
           EOF
       - name: Install workspace
         run: pnpm install --no-frozen-lockfile

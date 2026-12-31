@@ -58,6 +58,9 @@ jobs:
             - 'tiny/packages/*'
             - 'tiny/components/*'
             - 'tiny/renderers/webview'
+            - 'tiny/native/host-core-wasm'
+            - 'tiny/native/skyline-css-wasm'
+            - 'tiny-host'
             - 'tiny-host/packages/*'
           linkWorkspacePackages: true
           preferWorkspacePackages: true

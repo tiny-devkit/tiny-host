@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TINY_CORE_REF: main
+
+jobs:
+  build-and-test:
+    name: Build, guards & unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve sibling refs
+        id: sibling-refs
+        env:
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          FALLBACK_CORE_REF: ${{ env.TINY_CORE_REF }}
+        run: |
+          tiny_ref="$FALLBACK_CORE_REF"
+          if [ -n "$HEAD_BRANCH" ] && [ "$HEAD_BRANCH" != "$FALLBACK_CORE_REF" ]; then
+            if git ls-remote --exit-code --heads "https://github.com/tiny-devkit/tiny.git" "refs/heads/${HEAD_BRANCH}" >/dev/null 2>&1; then
+              tiny_ref="$HEAD_BRANCH"
+            fi
+          fi
+          echo "tiny=$tiny_ref" >> "$GITHUB_OUTPUT"
+          echo "Resolved sibling ref: tiny=${tiny_ref}"
+      - name: Checkout tiny-host
+        uses: actions/checkout@v4
+        with:
+          path: tiny-host
+      - name: Checkout tiny
+        uses: actions/checkout@v4
+        with:
+          repository: tiny-devkit/tiny
+          ref: ${{ steps.sibling-refs.outputs.tiny }}
+          path: tiny
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.30.1
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Configure meta-workspace
+        run: |
+          rm -f tiny/pnpm-workspace.yaml tiny/pnpm-lock.yaml tiny-host/pnpm-workspace.yaml
+          cat <<'EOF' > pnpm-workspace.yaml
+          packages:
+            - 'tiny/packages/*'
+            - 'tiny/components/*'
+            - 'tiny/renderers/webview'
+            - 'tiny-host/packages/*'
+          linkWorkspacePackages: true
+          preferWorkspacePackages: true
+          verifyDepsBeforeRun: false
+          allowBuilds:
+            esbuild: true
+          EOF
+      - name: Install workspace
+        run: pnpm install --no-frozen-lockfile
+      - name: Build @tiny-devkit/host-kit and @tiny-devkit/host-native
+        run: pnpm --filter @tiny-devkit/host-native... --filter @tiny-devkit/host-kit... build
+      - name: Run realm & composition guards + typecheck
+        run: pnpm --dir tiny-host check:all
+      - name: Run unit tests
+        run: pnpm --dir tiny-host test

@@ -1,0 +1,54 @@
+{
+  "name": "@tiny-devkit/host-native",
+  "version": "0.0.1",
+  "description": "Shared native-client service runtime, WebView render bridge, and Vite preset for Tiny (iOS, Android)",
+  "files": ["dist"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./service": {
+      "types": "./dist/service/index.d.ts",
+      "import": "./dist/service/index.js",
+      "require": "./dist/service/index.js",
+      "default": "./dist/service/index.js"
+    },
+    "./webview": {
+      "types": "./dist/webview/index.d.ts",
+      "import": "./dist/webview/index.js",
+      "require": "./dist/webview/index.js",
+      "default": "./dist/webview/index.js"
+    },
+    "./vite": {
+      "types": "./dist/vite/index.d.ts",
+      "import": "./dist/vite/index.js",
+      "require": "./dist/vite/index.js",
+      "default": "./dist/vite/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.service.json && tsc -p tsconfig.webview.json && tsc -p tsconfig.vite.json && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.service.json --noEmit && tsc -p tsconfig.webview.json --noEmit && tsc -p tsconfig.vite.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "prebuild": "rm -rf dist",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@tiny-devkit/api": "^0.0.1",
+    "@tiny-devkit/bridge": "^0.0.1",
+    "@tiny-devkit/components-skyline": "^0.0.1",
+    "@tiny-devkit/host-kit": "workspace:*",
+    "@tiny-devkit/manifest": "^0.0.1",
+    "@tiny-devkit/runtime": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^1.6.1"
+  }
+}

@@ -4,7 +4,10 @@ import {
   bootHostWebView,
   createRenderHostEventBus,
   createWebViewRenderEntry,
+  type PageBehaviorSource,
+  type RenderHostEventSource,
   type WebViewBuiltinComponentProvider,
+  type WebViewPageBehavior,
 } from '@tiny-devkit/host-kit/webview'
 import { installRemoteCanvas } from './canvas'
 
@@ -18,6 +21,8 @@ export type NativeWebViewRenderOptions = {
   pageId?: string
   renderer: TreeRenderer
   platformLabel?: string
+  pageBehavior?: PageBehaviorSource
+  hostEvents?: RenderHostEventSource
   resolveImageSrc?: (src: string) => string
   postNative: (payload: Record<string, unknown>) => void
 }
@@ -133,6 +138,8 @@ export function bootNativeWebViewRender(options: NativeWebViewRenderOptions): vo
       transport,
       renderer: options.renderer,
       ...(options.pageId ? { pageId: options.pageId } : {}),
+      ...(options.pageBehavior ? { pageBehavior: options.pageBehavior } : {}),
+      ...(options.hostEvents ? { hostEvents: options.hostEvents } : {}),
       onConnectionReady: (connection) => {
         installRemoteCanvas({
           platformLabel: label,
@@ -173,7 +180,34 @@ export function mountNativeWebViewPage(options: NativeWebViewPageOptions): void 
     ? new URL(`../apps/${encodeURIComponent(currentAppId)}/assets/`, window.location.href).href
     : ''
 
+  const pageBehavior: WebViewPageBehavior = {
+    enablePullDownRefresh: false,
+    onReachBottomDistance: 50,
+    disableScroll: false,
+    nativePullDownRefresh: true,
+  }
+  const applyPageBehaviorUpdate = (payload: unknown) => {
+    if (!payload || typeof payload !== 'object') return
+    const data = payload as Record<string, unknown>
+    if (typeof data.enablePullDownRefresh === 'boolean') {
+      pageBehavior.enablePullDownRefresh = data.enablePullDownRefresh
+    }
+    if (typeof data.onReachBottomDistance === 'number' && Number.isFinite(data.onReachBottomDistance)) {
+      pageBehavior.onReachBottomDistance = Math.max(0, data.onReachBottomDistance)
+    }
+    if (typeof data.disableScroll === 'boolean') {
+      pageBehavior.disableScroll = data.disableScroll
+    }
+    if (typeof data.backgroundColor === 'string' && data.backgroundColor.trim()) {
+      pageBehavior.backgroundColor = data.backgroundColor.trim()
+    }
+    if (typeof data.nativePullDownRefresh === 'boolean') {
+      pageBehavior.nativePullDownRefresh = data.nativePullDownRefresh
+    }
+  }
+
   const hostEvents = createRenderHostEventBus()
+  hostEvents.source.subscribe('pageBehavior', applyPageBehaviorUpdate)
   if (options.initialHostEvents) {
     for (const [name, payload] of Object.entries(options.initialHostEvents)) {
       hostEvents.emit(name, payload)
@@ -218,6 +252,8 @@ export function mountNativeWebViewPage(options: NativeWebViewPageOptions): void 
       pageId: pageId || undefined,
       renderer,
       platformLabel: options.platformLabel,
+      pageBehavior: () => pageBehavior,
+      hostEvents: hostEvents.source,
       resolveImageSrc: options.resolveImageSrc,
       postNative: options.postNative,
     })

@@ -10,11 +10,13 @@ import {
   createGlassRenderTree,
   installNavigationBarBridge,
   installPageLifecycleBridge,
+  installPageMetaBridge,
   type GlassRenderEntry,
   type GlassRenderEntryOptions,
   type GlassRenderTree,
   type GlassRenderTreeOptions,
   type PageBehaviorSource,
+  type RenderHostEventSource,
 } from '@tiny-devkit/renderer-webview'
 import {
   bootTreeThread,
@@ -67,6 +69,8 @@ export type HostWebViewSessionOptions = {
   pageId?: string
   /** Page scroll / pull-down refresh behavior source. */
   pageBehavior?: PageBehaviorSource
+  /** Host-owned event stream for pageScrollTo, pageBackground, pageBehavior, etc. */
+  hostEvents?: RenderHostEventSource
   /** Hook invoked after `connectHostBridge` and before `bootTreeThread` (e.g. canvas responder). */
   onConnectionReady?: (connection: BridgeConnection) => void
   /** Optional custom microsecond clock. */
@@ -103,8 +107,13 @@ export function bootHostWebView(options: HostWebViewSessionOptions): HostWebView
     nowUs: options.nowUs ?? defaultWebViewNowUs,
   })
 
-  const disposePageLifecycle = installPageLifecycleBridge(runtime.connection, options.pageBehavior)
+  const disposePageLifecycle = installPageLifecycleBridge(
+    runtime.connection,
+    options.pageBehavior,
+    options.hostEvents,
+  )
   const disposeNavigationBar = installNavigationBarBridge(runtime.connection)
+  const disposePageMeta = installPageMetaBridge(runtime.connection)
 
   return {
     connection,
@@ -112,6 +121,7 @@ export function bootHostWebView(options: HostWebViewSessionOptions): HostWebView
     dispose: () => {
       disposePageLifecycle()
       disposeNavigationBar()
+      disposePageMeta()
     },
   }
 }

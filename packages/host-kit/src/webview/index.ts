@@ -10,6 +10,7 @@ export {
   installBuiltinStyles,
   installNavigationBarBridge,
   installPageLifecycleBridge,
+  installPageMetaBridge,
   type GlassRenderEntry,
   type GlassRenderEntryOptions,
   type GlassRenderEvent,
@@ -20,4 +21,5 @@ export {
   type RenderHostEventSource,
   type WebViewBuiltinComponentContext,
   type WebViewBuiltinComponentProvider,
+  type WebViewPageBehavior,
 } from '@tiny-devkit/renderer-webview'
